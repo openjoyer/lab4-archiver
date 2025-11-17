@@ -1,5 +1,4 @@
 #pragma once
-#include "../archive/archive_data.hpp"
 #include <cstdint>
 #include <vector>
 

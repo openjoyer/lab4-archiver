@@ -13,7 +13,7 @@ public:
     size_t GetPos();
     bool IsEof();
     
-    Reader() = delete;
+    Reader() = default;
     Reader(const std::string& path);
     Reader& operator=(Reader&& other);
     ~Reader();

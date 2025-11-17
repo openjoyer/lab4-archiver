@@ -1,7 +1,4 @@
-#include "../include/parser/argparser.hpp"
-#include "../include/hamming/hamming.hpp"
 #include "../include/archive/archive_manager.hpp"
-#include <cstdint>
 #include <iostream>
 #include <string>
 #include <vector>

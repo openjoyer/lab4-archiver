@@ -6,6 +6,12 @@
 #include <string>
 #include <vector>
 
+struct FileHeader {
+    uint32_t name_size;
+    std::string name;
+    uint32_t file_size;
+};
+
 template<typename T>
 static bool contains(const std::vector<T>& vec, const T& value) {
     return std::find(vec.begin(), vec.end(), value) != vec.end();
