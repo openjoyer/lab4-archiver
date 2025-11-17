@@ -1,6 +1,59 @@
+#include "../include/parser/argparser.hpp"
+#include "../include/hamming/hamming.hpp"
+#include "../include/archive/archive_manager.hpp"
+#include <cstdint>
 #include <iostream>
+#include <string>
+#include <vector>
 
-int main(int /*argc*/, char* /*argv*/[]) {
+// struct Flags {
+// 	bool create;
+// 	bool list;
+// 	bool extract;
+// 	bool append;
+// 	bool to_delete;
+// 	bool concatenate;
+// };
+
+int main(int argc, char* argv[]) {
 	// TODO: implement HamArc
+	// Flags flags;
+	// char archive_name[1000];
+	// char file_path[1000];
+	// nargparse::ArgumentParser parser = nargparse::CreateParser("hamarc");
+	// nargparse::AddFlag(parser, "-c", "--create", &flags.create, "create archive");
+	// nargparse::AddFlag(parser, "-l", "--list", &flags.list, "list files from archive");
+	// nargparse::AddArgument(parser, "-f", "--file", &archive_name, "File");
+	// nargparse::AddArgument(parser, &file_path, "Files");
+
+	// std::vector<std::string> files;
+	// if(!nargparse::Parse(parser, argc, argv)) {
+	// 	std::cout << "AAAAAA" << std::endl;
+	// 	return 1;
+	// }
+	// int files_count = nargparse::GetRepeatedCount(parser, "Files");
+	// for(int i = 0; i < files_count; ++i) {
+	// 	nargparse::GetRepeated(parser, "Files", i, &file_path);
+	// 	files.push_back(file_path);
+	// 	std::cout << file_path << std::endl;
+	// }
+	std::cout << "Hello" << std::endl;
+	ArchiveManager manager;
+
+	// std::vector<std::string> files = {"/Users/openjoyer/a.txt", "/Users/openjoyer/b.txt"};
+	// manager.CreateArchive("archive1.ham", files);
+
+	std::vector<std::string> files = manager.GetFilesList("/Users/openjoyer/Прога/C++/prog/labwork4-openjoyer/archive1.ham");
+	std::cout << files.size() << std::endl;
+	for(std::string s : files) {
+		std::cout << s << std::endl;
+	}
+
+	// HammingManager ham;
+	// std::string a = "abcd efg";
+	// std::vector<uint8_t> bytes = ham.EncodeString(a);
+	// std::string b = ham.DecodeString(bytes);
+	// std::cout << b << std::endl;
+
 	return 0;
 }
