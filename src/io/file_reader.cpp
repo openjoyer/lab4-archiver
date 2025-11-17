@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-FileReader::FileReader(const std::string& path) {
+Reader::Reader(const std::string& path) {
     in = std::ifstream(path, std::ios::binary);
     if(!in.is_open()) {
         throw std::invalid_argument("file not open");
@@ -16,16 +16,24 @@ FileReader::FileReader(const std::string& path) {
     is_eof = false;
 }
 
-ArchiveReader::ArchiveReader(const std::string& path) {
-    in = std::ifstream(path, std::ios::binary);
-    if(!in.is_open()) {
-        throw std::invalid_argument("file not open");
+Reader& Reader::operator=(Reader&& other) {
+    if (this != &other) {
+        if (in.is_open()) {
+            in.close();
+        }
+        
+        in = std::move(other.in);
+        file_size = std::move(other.file_size);
+        is_eof = other.is_eof;
+        file_size = other.file_size;
+        
+        other.is_eof = true;
+        other.file_size = 0;
     }
-    file_size = GetFileSize();
-    is_eof = false;
+    return *this;
 }
 
-std::vector<uint8_t> FileReader::Read() {
+std::vector<uint8_t> Reader::Read() {
     std::vector<uint8_t> buffer(kBufferSize);
     in.read(reinterpret_cast<char*>(buffer.data()), kBufferSize);
     std::streamsize bytes_read = in.gcount();
@@ -43,26 +51,8 @@ std::vector<uint8_t> FileReader::Read() {
     }
     return buffer;
 }
-std::vector<uint8_t> ArchiveReader::Read() {
-    std::vector<uint8_t> buffer(kBufferSize);
-    in.read(reinterpret_cast<char*>(buffer.data()), kBufferSize);
-    std::streamsize bytes_read = in.gcount();
-    
-    if (bytes_read == 0) {
-        is_eof = true;
-        return {};
-    }
-    if (bytes_read < kBufferSize) {
-        buffer.resize(bytes_read);
-        is_eof = true;
-    }
-    if (in.eof()) {
-        is_eof = true;
-    }
-    return buffer;
-}
 
-std::vector<uint8_t> FileReader::Read(size_t size) {
+std::vector<uint8_t> Reader::Read(size_t size) {
     std::vector<uint8_t> buff(size);
     in.read(reinterpret_cast<char*>(buff.data()), size);
 
@@ -76,44 +66,13 @@ std::vector<uint8_t> FileReader::Read(size_t size) {
     
     return buff;
 }
-std::vector<uint8_t> ArchiveReader::Read(size_t size) {
-    std::vector<uint8_t> buff(size);
-    in.read(reinterpret_cast<char*>(buff.data()), size);
-    
-    std::streamsize bytes_read = in.gcount();
-    if (bytes_read != static_cast<std::streamsize>(size)) {
-        buff.resize(bytes_read);
-    }
-    if (in.eof()) {
-        is_eof = true;
-    }
-    
-    return buff;
-}
 
-size_t FileReader::GetPos() {
-    std::streamsize pos = in.tellg();
-    return static_cast<size_t>(pos);
-}
-size_t ArchiveReader::GetPos() {
+size_t Reader::GetPos() {
     std::streamsize pos = in.tellg();
     return static_cast<size_t>(pos);
 }
 
-
-void FileReader::SkipBytes(size_t count) {
-    if (count == 0) {
-        return;
-    }
-    if (IsEof()) {
-        throw std::runtime_error("Cannot skip " + std::to_string(count) + " bytes: already at EOF");
-    }
-    in.seekg(count, std::ios::cur);
-    if (in.fail()) {
-        throw std::runtime_error("Failed to skip " + std::to_string(count) + " bytes");
-    }
-}
-void ArchiveReader::SkipBytes(size_t count) {
+void Reader::SkipBytes(size_t count) {
     if (count == 0) {
         return;
     }
@@ -126,20 +85,7 @@ void ArchiveReader::SkipBytes(size_t count) {
     }
 }
 
-
-bool FileReader::IsEof() {
-    if(is_eof) {
-        return true;
-    }
-    auto current_pos = in.tellg();
-    if (static_cast<size_t>(current_pos) >= file_size) {
-        is_eof = true;
-        return true;
-    }
-
-    return false;
-}
-bool ArchiveReader::IsEof() {
+bool Reader::IsEof() {
     if(is_eof) {
         return true;
     }
@@ -152,25 +98,14 @@ bool ArchiveReader::IsEof() {
     return false;
 }
 
-size_t FileReader::GetFileSize() {
-    in.seekg(0, std::ios::end);
-    std::streamsize size = in.tellg();
-    in.seekg(0, std::ios::beg);
-    return size;
-}
-size_t ArchiveReader::GetFileSize() {
+size_t Reader::GetFileSize() {
     in.seekg(0, std::ios::end);
     std::streamsize size = in.tellg();
     in.seekg(0, std::ios::beg);
     return size;
 }
 
-FileReader::~FileReader() {
-    if(in.is_open()) {
-        in.close();
-    }
-}
-ArchiveReader::~ArchiveReader() {
+Reader::~Reader() {
     if(in.is_open()) {
         in.close();
     }

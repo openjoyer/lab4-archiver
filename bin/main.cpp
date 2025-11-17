@@ -39,21 +39,21 @@ int main(int argc, char* argv[]) {
 	// }
 	std::cout << "Hello" << std::endl;
 	ArchiveManager manager;
+	std::string archname = "archive1.ham";
 
-	// std::vector<std::string> files = {"/Users/openjoyer/a.txt", "/Users/openjoyer/b.txt"};
-	// manager.CreateArchive("archive1.ham", files);
+	// std::vector<std::string> files = {"/Users/openjoyer/a.txt"};
+	// manager.CreateArchive(archname, files);
 
-	std::vector<std::string> files = manager.GetFilesList("/Users/openjoyer/Прога/C++/prog/labwork4-openjoyer/archive1.ham");
-	std::cout << files.size() << std::endl;
-	for(std::string s : files) {
-		std::cout << s << std::endl;
-	}
+	// std::vector<std::string> files = manager.GetFilesList("/Users/openjoyer/Прога/C++/prog/labwork4-openjoyer/archive1.ham");
+	// for(std::string s : files) {
+	// 	std::cout << s << std::endl;
+	// }
 
-	// HammingManager ham;
-	// std::string a = "abcd efg";
-	// std::vector<uint8_t> bytes = ham.EncodeString(a);
-	// std::string b = ham.DecodeString(bytes);
-	// std::cout << b << std::endl;
+	// std::vector<std::string> files =rs/openjoyer/pig.jpg"};
+	// manager.ExtractFile(archname {"/Use);
+
+	// std::vector<std::string> files = {"/Users/openjoyer/pig.jpg"};
+	// manager.AppendFile(archname, files);
 
 	return 0;
 }
