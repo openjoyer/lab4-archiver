@@ -23,7 +23,6 @@ Reader& Reader::operator=(Reader&& other) {
         }
         
         in = std::move(other.in);
-        file_size = std::move(other.file_size);
         is_eof = other.is_eof;
         file_size = other.file_size;
         

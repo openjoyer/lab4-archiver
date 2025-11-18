@@ -3,17 +3,16 @@
 #include <string>
 #include <vector>
 
-// struct Flags {
-// 	bool create;
-// 	bool list;
-// 	bool extract;
-// 	bool append;
-// 	bool to_delete;
-// 	bool concatenate;
-// };
+struct Flags {
+	bool create;
+	bool list;
+	bool extract;
+	bool append;
+	bool to_delete;
+	bool concatenate;
+};
 
 int main(int argc, char* argv[]) {
-	// TODO: implement HamArc
 	// Flags flags;
 	// char archive_name[1000];
 	// char file_path[1000];
@@ -34,23 +33,24 @@ int main(int argc, char* argv[]) {
 	// 	files.push_back(file_path);
 	// 	std::cout << file_path << std::endl;
 	// }
-	std::cout << "Hello" << std::endl;
 	ArchiveManager manager;
 	std::string archname = "archive1.ham";
 
-	// std::vector<std::string> files = {"/Users/openjoyer/a.txt"};
+	// std::vector<std::string> files = {"/Users/openjoyer/a.txt", "/Users/openjoyer/pig.jpg","/Users/openjoyer/b.txt"};
 	// manager.CreateArchive(archname, files);
 
-	// std::vector<std::string> files = manager.GetFilesList("/Users/openjoyer/Прога/C++/prog/labwork4-openjoyer/archive1.ham");
-	// for(std::string s : files) {
-	// 	std::cout << s << std::endl;
-	// }
+	// manager.GetFilesList("/Users/openjoyer/Прога/C++/prog/labwork4-openjoyer/archive1.ham");
 
-	// std::vector<std::string> files =rs/openjoyer/pig.jpg"};
-	// manager.ExtractFile(archname {"/Use);
+	// // std::vector<std::string> files ={"/Users/openjoyer/pig.jpg"};
+	// // manager.ExtractFile(archname);
 
-	// std::vector<std::string> files = {"/Users/openjoyer/pig.jpg"};
-	// manager.AppendFile(archname, files);
+	// // std::vector<std::string> files = {"/Users/openjoyer/b.txt"};
+	// // manager.AppendFile(archname, files);
+
+	// manager.DeleteFile(archname, "/Users/openjoyer/pig.jpg");
+	// manager.DeleteFile(archname, "/Users/openjoyer/b.txt");
+
+	// manager.GetFilesList("/Users/openjoyer/Прога/C++/prog/labwork4-openjoyer/archive1.ham");
 
 	return 0;
 }
