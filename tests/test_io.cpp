@@ -5,27 +5,33 @@
 #include <vector>
 #include <string>
 #include <fstream>
+#include <chrono>
+#include <ios>
+#include <cstdint> 
+#include <iterator>
+#include <cstddef>
+#include <stdexcept>
 
 namespace fs = std::filesystem;
 
 class IOTest : public ::testing::Test {
 protected:
-    std::string test_dir;
+    std::string test_dir_;
     
     void SetUp() override {
         auto temp = fs::temp_directory_path();
         auto unique_name = "test_io_" + 
                         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-        test_dir = (temp / unique_name).string() + "/";
-        fs::create_directories(test_dir);
+        test_dir_ = (temp / unique_name).string() + "/";
+        fs::create_directories(test_dir_);
     }
     
     void TearDown() override {
-        fs::remove_all(test_dir);
+        fs::remove_all(test_dir_);
     }
     
     std::string CreateTestFile(const std::string& name, const std::vector<uint8_t>& data) {
-        std::string path = test_dir + name;
+        std::string path = test_dir_ + name;
         std::ofstream file(path, std::ios::binary);
         file.write(reinterpret_cast<const char*>(data.data()), data.size());
         file.close();
@@ -41,8 +47,8 @@ protected:
     }
 };
 
-TEST_F(IOTest, Writer_CreateNewFile) {
-    std::string path = test_dir + "test.bin";
+TEST_F(IOTest, WriterCreateNewFile) {
+    std::string path = test_dir_ + "test.bin";
     std::vector<uint8_t> data = {1, 2, 3, 4, 5};
     
     Writer writer(path, false, false);
@@ -54,8 +60,8 @@ TEST_F(IOTest, Writer_CreateNewFile) {
     EXPECT_EQ(read_data, data);
 }
 
-TEST_F(IOTest, Writer_AppendMode) {
-    std::string path = test_dir + "test.bin";
+TEST_F(IOTest, WriterAppendMode) {
+    std::string path = test_dir_ + "test.bin";
     std::vector<uint8_t> data1 = {1, 2, 3};
     std::vector<uint8_t> data2 = {4, 5, 6};
     
@@ -72,8 +78,8 @@ TEST_F(IOTest, Writer_AppendMode) {
     EXPECT_EQ(result, expected);
 }
 
-TEST_F(IOTest, Writer_RewriteMode) {
-    std::string path = test_dir + "test.bin";
+TEST_F(IOTest, WriterRewriteMode) {
+    std::string path = test_dir_ + "test.bin";
     std::vector<uint8_t> data = {1, 2, 3, 4, 5};
     
     Writer writer1(path, false, false);
@@ -91,8 +97,8 @@ TEST_F(IOTest, Writer_RewriteMode) {
     EXPECT_EQ(result, expected);
 }
 
-TEST_F(IOTest, Writer_EmptyData) {
-    std::string path = test_dir + "empty.bin";
+TEST_F(IOTest, WriterEmptyData) {
+    std::string path = test_dir_ + "empty.bin";
     std::vector<uint8_t> data = {};
     
     Writer writer(path, false, false);
@@ -103,8 +109,8 @@ TEST_F(IOTest, Writer_EmptyData) {
     EXPECT_EQ(fs::file_size(path), 0);
 }
 
-TEST_F(IOTest, Writer_LargeData) {
-    std::string path = test_dir + "large.bin";
+TEST_F(IOTest, WriterLargeData) {
+    std::string path = test_dir_ + "large.bin";
     std::vector<uint8_t> data(1024 * 1024);
     for(size_t i = 0; i < data.size(); ++i) {
         data[i] = static_cast<uint8_t>(i % 256);
@@ -119,7 +125,7 @@ TEST_F(IOTest, Writer_LargeData) {
 }
 
 
-TEST_F(IOTest, Reader_ReadWholeFile) {
+TEST_F(IOTest, ReaderReadWholeFile) {
     std::vector<uint8_t> data = {1, 2, 3, 4, 5};
     std::string path = CreateTestFile("test.bin", data);
     
@@ -130,7 +136,7 @@ TEST_F(IOTest, Reader_ReadWholeFile) {
     EXPECT_EQ(result, data);
 }
 
-TEST_F(IOTest, Reader_ReadChunks) {
+TEST_F(IOTest, ReaderReadChunks) {
     std::vector<uint8_t> data = {1, 2, 3, 4, 5, 6, 7, 8};
     std::string path = CreateTestFile("test.bin", data);
     
@@ -149,7 +155,7 @@ TEST_F(IOTest, Reader_ReadChunks) {
     EXPECT_EQ(chunk3, expected3);
 }
 
-TEST_F(IOTest, Reader_ReadBuffered) {
+TEST_F(IOTest, ReaderReadBuffered) {
     std::vector<uint8_t> data(10000);
     for(size_t i = 0; i < data.size(); ++i) {
         data[i] = static_cast<uint8_t>(i % 256);
@@ -168,7 +174,7 @@ TEST_F(IOTest, Reader_ReadBuffered) {
     EXPECT_EQ(result, data);
 }
 
-TEST_F(IOTest, Reader_SkipBytes) {
+TEST_F(IOTest, ReaderSkipBytes) {
     std::vector<uint8_t> data = {1, 2, 3, 4, 5, 6, 7, 8};
     std::string path = CreateTestFile("test.bin", data);
     
@@ -182,7 +188,7 @@ TEST_F(IOTest, Reader_SkipBytes) {
     EXPECT_EQ(result, expected);
 }
 
-TEST_F(IOTest, Reader_GetFileSize) {
+TEST_F(IOTest, ReaderGetFileSize) {
     std::vector<uint8_t> data(1234);
     std::string path = CreateTestFile("test.bin", data);
     
@@ -193,7 +199,7 @@ TEST_F(IOTest, Reader_GetFileSize) {
     EXPECT_EQ(size, 1234);
 }
 
-TEST_F(IOTest, Reader_GetPosition) {
+TEST_F(IOTest, ReaderGetPosition) {
     std::vector<uint8_t> data = {1, 2, 3, 4, 5};
     std::string path = CreateTestFile("test.bin", data);
     
@@ -209,7 +215,7 @@ TEST_F(IOTest, Reader_GetPosition) {
     reader.Close();
 }
 
-TEST_F(IOTest, Reader_IsEof) {
+TEST_F(IOTest, ReaderIsEof) {
     std::vector<uint8_t> data = {1, 2, 3};
     std::string path = CreateTestFile("test.bin", data);
     
@@ -222,7 +228,7 @@ TEST_F(IOTest, Reader_IsEof) {
     reader.Close();
 }
 
-TEST_F(IOTest, Reader_EmptyFile) {
+TEST_F(IOTest, ReaderEmptyFile) {
     std::vector<uint8_t> data = {};
     std::string path = CreateTestFile("empty.bin", data);
     
@@ -232,15 +238,15 @@ TEST_F(IOTest, Reader_EmptyFile) {
     reader.Close();
 }
 
-TEST_F(IOTest, Reader_NonexistentFile) {
+TEST_F(IOTest, ReaderNonexistentFile) {
     EXPECT_THROW({
-        Reader reader(test_dir + "nonexistent.bin");
+        Reader reader(test_dir_ + "nonexistent.bin");
     }, std::invalid_argument);
 }
 
 
-TEST_F(IOTest, WriteAndRead_SameData) {
-    std::string path = test_dir + "test.bin";
+TEST_F(IOTest, WriteAndReadSameData) {
+    std::string path = test_dir_ + "test.bin";
     std::vector<uint8_t> original(5000);
     for(size_t i = 0; i < original.size(); ++i) {
         original[i] = static_cast<uint8_t>(i % 256);

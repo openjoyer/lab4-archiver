@@ -31,9 +31,10 @@ private:
     void WriteHeaderEncoded(FileHeader& header);
     void WriteArchive();
     void WriteFile(std::string& file_name);
-    HammingManager hamming_manager;
-    Reader reader;
-    Writer writer;
+
+    HammingManager hamming_manager_;
+    Reader reader_;
+    Writer writer_;
 
     static const size_t kHeaderStaticSize = 18;
 };

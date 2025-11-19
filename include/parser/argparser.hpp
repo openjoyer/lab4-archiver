@@ -83,4 +83,4 @@ int GetRepeatedCount(ArgumentParser& parser, std::string name);
 
 bool GetRepeated(ArgumentParser& parser, std::string name, int index, std::string* output);
 
-} // namespace nargparse2
+} // namespace nargparse

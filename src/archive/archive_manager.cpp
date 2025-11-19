@@ -7,9 +7,10 @@
 #include <string>
 #include <vector>
 #include <filesystem>
+#include <utility>
 
 template<typename T>
-static bool contains(const std::vector<T>& vec, const T& value) {
+static bool Contains(const std::vector<T>& vec, const T& value) {
     return std::find(vec.begin(), vec.end(), value) != vec.end();
 }
 
@@ -21,84 +22,84 @@ static FileHeader CreateHeader(std::string& file_name, Reader& reader) {
     header.file_size = reader.GetFileSize();
     return header;
 }
-static FileHeader ReadHeader(Reader& reader, HammingManager& hamming_manager) {
-    std::vector<uint8_t> encoded_bool = reader.Read(2);
+static FileHeader ReadHeader(Reader& reader_, HammingManager& hamming_manager) {
+    std::vector<uint8_t> encoded_bool = reader_.Read(2);
     uint8_t deleted = hamming_manager.Decode(encoded_bool)[0];
 
-    std::vector<uint8_t> encoded_name_size = reader.Read(8);
+    std::vector<uint8_t> encoded_name_size = reader_.Read(8);
     uint32_t name_size = hamming_manager.DecodeUint32(encoded_name_size);
 
-    std::vector<uint8_t> encoded_name = reader.Read(name_size);
+    std::vector<uint8_t> encoded_name = reader_.Read(name_size);
     std::string name = hamming_manager.DecodeString(encoded_name);
 
-    std::vector<uint8_t> encoded_file_size = reader.Read(8);
+    std::vector<uint8_t> encoded_file_size = reader_.Read(8);
     uint32_t file_size = hamming_manager.DecodeUint32(encoded_file_size);
     FileHeader header {deleted, name_size, name, file_size};
     return header;
 }
 
 void ArchiveManager::WriteHeader(FileHeader& header) {
-    std::vector<uint8_t> encoded_bool = hamming_manager.Encode({header.deleted});
-    std::vector<uint8_t> encoded_file_name_size = hamming_manager.EncodeUint32(header.name_size * 2);
-    std::vector<uint8_t> encoded_file_name = hamming_manager.EncodeString(header.name);
-    std::vector<uint8_t> encoded_file_size = hamming_manager.EncodeUint32(header.file_size);
-    writer.Write(encoded_bool);
-    writer.Write(encoded_file_name_size);
-    writer.Write(encoded_file_name);
-    writer.Write(encoded_file_size);
+    std::vector<uint8_t> encoded_bool = hamming_manager_.Encode({header.deleted});
+    std::vector<uint8_t> encoded_file_name_size = hamming_manager_.EncodeUint32(header.name_size * 2);
+    std::vector<uint8_t> encoded_file_name = hamming_manager_.EncodeString(header.name);
+    std::vector<uint8_t> encoded_file_size = hamming_manager_.EncodeUint32(header.file_size);
+    writer_.Write(encoded_bool);
+    writer_.Write(encoded_file_name_size);
+    writer_.Write(encoded_file_name);
+    writer_.Write(encoded_file_size);
 }
 
 void ArchiveManager::WriteFile(std::string& file_name) {
-    FileHeader header = CreateHeader(file_name, reader);
+    FileHeader header = CreateHeader(file_name, reader_);
 
-    std::vector<uint8_t> encoded_bool = hamming_manager.Encode({header.deleted});
-    std::vector<uint8_t> encoded_file_name_size = hamming_manager.EncodeUint32(header.name_size * 2);
-    std::vector<uint8_t> encoded_file_name = hamming_manager.EncodeString(header.name);
-    std::vector<uint8_t> encoded_file_size = hamming_manager.EncodeUint32(header.file_size * 2);
+    std::vector<uint8_t> encoded_bool = hamming_manager_.Encode({header.deleted});
+    std::vector<uint8_t> encoded_file_name_size = hamming_manager_.EncodeUint32(header.name_size * 2);
+    std::vector<uint8_t> encoded_file_name = hamming_manager_.EncodeString(header.name);
+    std::vector<uint8_t> encoded_file_size = hamming_manager_.EncodeUint32(header.file_size * 2);
 
-    writer.Write(encoded_bool);
-    writer.Write(encoded_file_name_size);
-    writer.Write(encoded_file_name);
-    writer.Write(encoded_file_size);
+    writer_.Write(encoded_bool);
+    writer_.Write(encoded_file_name_size);
+    writer_.Write(encoded_file_name);
+    writer_.Write(encoded_file_size);
     
     std::vector<uint8_t> buffer;
-    while(!reader.IsEof()) {
-        buffer = reader.Read();
+    while(!reader_.IsEof()) {
+        buffer = reader_.Read();
         if (buffer.empty()) break;
-        std::vector<uint8_t> encoded_bytes = hamming_manager.Encode(buffer);
-        writer.Write(encoded_bytes);
+        std::vector<uint8_t> encoded_bytes = hamming_manager_.Encode(buffer);
+        writer_.Write(encoded_bytes);
     }
 }
 
 void ArchiveManager::CreateArchive(std::string& archive_name, std::vector<std::string>& files) {
-    writer = Writer(archive_name, false, false);
+    writer_ = Writer(archive_name, false, false);
     for(std::string f : files) {
         try {
-            reader = Reader(f);
+            reader_ = Reader(f);
             WriteFile(f);
-            reader.Close();
+            reader_.Close();
         } catch (std::invalid_argument exc) {
             throw;
         }
     }
-    writer.Close();
+    writer_.Close();
 }
 
 std::vector<std::string> ArchiveManager::GetFilesList(std::string& archive_name) {
     try {
-        reader = Reader(archive_name);
+        reader_ = Reader(archive_name);
         std::vector<std::string> files;
         
-        while(!reader.IsEof()) {
-            FileHeader header = ReadHeader(reader, hamming_manager);
+        while(!reader_.IsEof()) {
+            FileHeader header = ReadHeader(reader_, hamming_manager_);
             if(header.deleted > 0) {
-                reader.SkipBytes(header.file_size);
+                reader_.SkipBytes(header.file_size);
                 continue;
             }
             files.push_back(header.name);
-            reader.SkipBytes(header.file_size);
+            reader_.SkipBytes(header.file_size);
         }
-        reader.Close();
+        reader_.Close();
         return files;
     } catch (std::invalid_argument exc) {
         throw;
@@ -106,15 +107,15 @@ std::vector<std::string> ArchiveManager::GetFilesList(std::string& archive_name)
 }
 
 void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::string> files) {
-    reader = Reader(archive_name);
+    reader_ = Reader(archive_name);
     size_t last_files = files.size();
 
-    while(!reader.IsEof()) {
-        FileHeader header = ReadHeader(reader, hamming_manager);
+    while(!reader_.IsEof()) {
+        FileHeader header = ReadHeader(reader_, hamming_manager_);
 
-        if(contains(files, header.name) || files.empty()) {
+        if(Contains(files, header.name) || files.empty()) {
             if(header.deleted > 0) {
-                reader.SkipBytes(header.file_size);
+                reader_.SkipBytes(header.file_size);
                 continue;
             }
             
@@ -123,22 +124,22 @@ void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::str
             Writer writer(filename, false, false);
 
             size_t remaining = header.file_size;
-            while(remaining > 0 && !reader.IsEof()) {
+            while(remaining > 0 && !reader_.IsEof()) {
                 size_t chunk_size = std::min(remaining, static_cast<size_t>(4096));
-                std::vector<uint8_t> encoded_chunk = reader.Read(chunk_size);
+                std::vector<uint8_t> encoded_chunk = reader_.Read(chunk_size);
                 if(encoded_chunk.empty()) break;
 
-                std::vector<uint8_t> decoded_chunk = hamming_manager.Decode(encoded_chunk);
+                std::vector<uint8_t> decoded_chunk = hamming_manager_.Decode(encoded_chunk);
                 writer.Write(decoded_chunk);
                 remaining -= encoded_chunk.size();
             }
             --last_files;
             writer.Close();
         } else {
-            reader.SkipBytes(header.file_size);
+            reader_.SkipBytes(header.file_size);
         }
     }
-    reader.Close();
+    reader_.Close();
     
     if(last_files > 0 && files.size() > 0) {
         throw std::runtime_error("Provided file is not in archive");
@@ -155,22 +156,22 @@ void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::stri
         size_t new_data_size = file_data_size * 2;
         size_t new_total_size = new_header_size + new_data_size;
 
-        reader = Reader(archive_name);
+        reader_ = Reader(archive_name);
         bool is_written = false;
         
-        while(!reader.IsEof()) {
-            size_t header_start_pos = reader.GetPos();
-            FileHeader header = ReadHeader(reader, hamming_manager);
+        while(!reader_.IsEof()) {
+            size_t header_start_pos = reader_.GetPos();
+            FileHeader header = ReadHeader(reader_, hamming_manager_);
             
             size_t old_header_size = header.name_size + kHeaderStaticSize;
             size_t old_total_size = old_header_size + header.file_size;
             
             if(header.deleted && old_total_size >= new_total_size) {
-                reader.Close();
-                reader = std::move(file_reader);
+                reader_.Close();
+                reader_ = std::move(file_reader);
                 
-                writer = Writer(archive_name, false, true);
-                writer.SetPos(header_start_pos);
+                writer_ = Writer(archive_name, false, true);
+                writer_.SetPos(header_start_pos);
                 WriteFile(file);
                 
                 size_t remaining = old_total_size - new_total_size;
@@ -183,105 +184,105 @@ void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::stri
                     WriteHeader(dummy);
                 }
                 
-                writer.Close();
+                writer_.Close();
                 is_written = true;
                 break;
             }
-            reader.SkipBytes(header.file_size);
+            reader_.SkipBytes(header.file_size);
         }
         
         if(!is_written) {
-            reader.Close();
-            reader = std::move(file_reader);
-            writer = Writer(archive_name, true, false);
+            reader_.Close();
+            reader_ = std::move(file_reader);
+            writer_ = Writer(archive_name, true, false);
             WriteFile(file);
-            writer.Close();
+            writer_.Close();
         }
-        reader.Close();
+        reader_.Close();
     }
 }
 
 void ArchiveManager::RewriteBytes(size_t pos, std::vector<uint8_t>& bytes) {
-    writer.SetPos(pos);
-    writer.Write(bytes);
+    writer_.SetPos(pos);
+    writer_.Write(bytes);
 }
 
 void ArchiveManager::DeleteFile(std::string& archive_name, std::string file) {
-    reader = Reader(archive_name);
+    reader_ = Reader(archive_name);
     
     size_t delete_pos = 0;
     bool found = false;
     
-    while(!reader.IsEof()) {
-        size_t curr_chunk_pos = reader.GetPos();
-        FileHeader header = ReadHeader(reader, hamming_manager);
+    while(!reader_.IsEof()) {
+        size_t curr_chunk_pos = reader_.GetPos();
+        FileHeader header = ReadHeader(reader_, hamming_manager_);
 
         if(header.name == file) {
             delete_pos = curr_chunk_pos;
             found = true;
             break;
         }
-        reader.SkipBytes(header.file_size);
+        reader_.SkipBytes(header.file_size);
     }
-    reader.Close();
+    reader_.Close();
     
     if(!found) {
         throw std::runtime_error("File not found in archive: " + file);
     }
     
 
-    writer = Writer(archive_name, false, true);
-    std::vector<uint8_t> encoded_bool = hamming_manager.Encode({1});
-    writer.SetPos(delete_pos);
-    writer.Write(encoded_bool);
-    writer.Close();
+    writer_ = Writer(archive_name, false, true);
+    std::vector<uint8_t> encoded_bool = hamming_manager_.Encode({1});
+    writer_.SetPos(delete_pos);
+    writer_.Write(encoded_bool);
+    writer_.Close();
 }
 
 void ArchiveManager::WriteHeaderEncoded(FileHeader& header) {
-    std::vector<uint8_t> encoded_bool = hamming_manager.Encode({header.deleted});
-    std::vector<uint8_t> encoded_file_name_size = hamming_manager.EncodeUint32(header.name_size);
-    std::vector<uint8_t> encoded_file_name = hamming_manager.EncodeString(header.name);
-    std::vector<uint8_t> encoded_file_size = hamming_manager.EncodeUint32(header.file_size);
+    std::vector<uint8_t> encoded_bool = hamming_manager_.Encode({header.deleted});
+    std::vector<uint8_t> encoded_file_name_size = hamming_manager_.EncodeUint32(header.name_size);
+    std::vector<uint8_t> encoded_file_name = hamming_manager_.EncodeString(header.name);
+    std::vector<uint8_t> encoded_file_size = hamming_manager_.EncodeUint32(header.file_size);
     
-    writer.Write(encoded_bool);
-    writer.Write(encoded_file_name_size);
-    writer.Write(encoded_file_name);
-    writer.Write(encoded_file_size);
+    writer_.Write(encoded_bool);
+    writer_.Write(encoded_file_name_size);
+    writer_.Write(encoded_file_name);
+    writer_.Write(encoded_file_size);
 }
 
 void ArchiveManager::WriteArchive() {
-    while(!reader.IsEof()) {
-        FileHeader header = ReadHeader(reader, hamming_manager);
+    while(!reader_.IsEof()) {
+        FileHeader header = ReadHeader(reader_, hamming_manager_);
         
         if(header.deleted) {
-            reader.SkipBytes(header.file_size);
+            reader_.SkipBytes(header.file_size);
             continue;
         }
         
         WriteHeaderEncoded(header);
         
         size_t remaining = header.file_size;
-        while(remaining > 0 && !reader.IsEof()) {
+        while(remaining > 0 && !reader_.IsEof()) {
             size_t chunk_size = std::min(remaining, static_cast<size_t>(4096));
-            std::vector<uint8_t> chunk = reader.Read(chunk_size);
+            std::vector<uint8_t> chunk = reader_.Read(chunk_size);
             if(chunk.empty()) break;
             
-            writer.Write(chunk);
+            writer_.Write(chunk);
             remaining -= chunk.size();
         }
     }
 }
 
 void ArchiveManager::ConcatenateArchives(std::string& arch1, std::string& arch2, std::string& dest) {
-    writer = Writer(dest, false, false);
+    writer_ = Writer(dest, false, false);
 
-    reader = Reader(arch1);
+    reader_ = Reader(arch1);
     WriteArchive();
-    reader.Close();
+    reader_.Close();
 
-    reader = Reader(arch2);
+    reader_ = Reader(arch2);
     WriteArchive();
-    reader.Close();
+    reader_.Close();
     
-    writer.Close();
+    writer_.Close();
 }

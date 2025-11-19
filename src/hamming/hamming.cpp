@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <string>
 
 static uint8_t FirstHalf(uint8_t byte) {
     return byte >> 4;

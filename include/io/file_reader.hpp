@@ -20,8 +20,8 @@ public:
     Reader& operator=(Reader&& other);
     ~Reader();
 private:
-    std::ifstream in;
+    std::ifstream in_;
     const size_t kBufferSize = 4096;
-    bool is_eof;
-    size_t file_size;
+    bool is_eof_;
+    size_t file_size_;
 };
