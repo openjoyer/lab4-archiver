@@ -24,10 +24,12 @@ public:
     void ExtractFile(std::string& archive_name, std::vector<std::string> files = {});
     void AppendFile(std::string& archive_name, std::vector<std::string> files = {});
     void DeleteFile(std::string& archive_name, std::string file);
-    void ConcatenateArchives(std::string& arch1, std::string& arch2);
+    void ConcatenateArchives(std::string& arch1, std::string& arch2, std::string& dest);
 private:
     void RewriteBytes(size_t pos, std::vector<uint8_t>& bytes);
     void WriteHeader(FileHeader& header);
+    void WriteHeaderEncoded(FileHeader& header);
+    void WriteArchive();
     void WriteFile(std::string& file_name);
     HammingManager hamming_manager;
     Reader reader;

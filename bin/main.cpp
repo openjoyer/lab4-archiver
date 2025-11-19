@@ -57,7 +57,7 @@ int main(int argc, char* argv[]) {
 		manager.DeleteFile(archive_name, files[0]);
 	}
 	if(flags.concatenate) {
-		// manager.ConcatenateArchives(archive_name, files);
+		manager.ConcatenateArchives(files[0], files[1], archive_name);
 	}
 
 	nargparse::FreeParser(parser);

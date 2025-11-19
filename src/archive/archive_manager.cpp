@@ -237,6 +237,51 @@ void ArchiveManager::DeleteFile(std::string& archive_name, std::string file) {
     writer.Close();
 }
 
-void ArchiveManager::ConcatenateArchives(std::string& arch1, std::string& arch2) {
+void ArchiveManager::WriteHeaderEncoded(FileHeader& header) {
+    std::vector<uint8_t> encoded_bool = hamming_manager.Encode({header.deleted});
+    std::vector<uint8_t> encoded_file_name_size = hamming_manager.EncodeUint32(header.name_size);
+    std::vector<uint8_t> encoded_file_name = hamming_manager.EncodeString(header.name);
+    std::vector<uint8_t> encoded_file_size = hamming_manager.EncodeUint32(header.file_size);
     
+    writer.Write(encoded_bool);
+    writer.Write(encoded_file_name_size);
+    writer.Write(encoded_file_name);
+    writer.Write(encoded_file_size);
+}
+
+void ArchiveManager::WriteArchive() {
+    while(!reader.IsEof()) {
+        FileHeader header = ReadHeader(reader, hamming_manager);
+        
+        if(header.deleted) {
+            reader.SkipBytes(header.file_size);
+            continue;
+        }
+        
+        WriteHeaderEncoded(header);
+        
+        size_t remaining = header.file_size;
+        while(remaining > 0 && !reader.IsEof()) {
+            size_t chunk_size = std::min(remaining, static_cast<size_t>(4096));
+            std::vector<uint8_t> chunk = reader.Read(chunk_size);
+            if(chunk.empty()) break;
+            
+            writer.Write(chunk);
+            remaining -= chunk.size();
+        }
+    }
+}
+
+void ArchiveManager::ConcatenateArchives(std::string& arch1, std::string& arch2, std::string& dest) {
+    writer = Writer(dest, false, false);
+
+    reader = Reader(arch1);
+    WriteArchive();
+    reader.Close();
+
+    reader = Reader(arch2);
+    WriteArchive();
+    reader.Close();
+    
+    writer.Close();
 }
