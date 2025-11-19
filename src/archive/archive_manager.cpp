@@ -2,7 +2,6 @@
 #include "../../include/io/file_reader.hpp"
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <vector>

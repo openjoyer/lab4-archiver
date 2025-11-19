@@ -2,6 +2,8 @@
 #include "../hamming/hamming.hpp"
 #include "../io/file_reader.hpp"
 #include "../io/file_writer.hpp"
+#include <cstddef>   
+#include <cstdint>     
 #include <string>
 #include <vector>
 
