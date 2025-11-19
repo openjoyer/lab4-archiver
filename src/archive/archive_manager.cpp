@@ -16,10 +16,8 @@ static bool contains(const std::vector<T>& vec, const T& value) {
 static FileHeader CreateHeader(std::string& file_name, Reader& reader) {
     FileHeader header;
     header.deleted = 0;
-    std::filesystem::path full_path(file_name);
-    std::string extracted_name = full_path.filename().string();
-    header.name = extracted_name;
-    header.name_size = extracted_name.size();
+    header.name = file_name;
+    header.name_size = file_name.size();
     header.file_size = reader.GetFileSize();
     return header;
 }
@@ -72,8 +70,6 @@ void ArchiveManager::WriteFile(std::string& file_name) {
     }
 }
 
-// ====== API ======
-
 void ArchiveManager::CreateArchive(std::string& archive_name, std::vector<std::string>& files) {
     writer = Writer(archive_name, false, false);
     for(std::string f : files) {
@@ -116,12 +112,16 @@ void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::str
     while(!reader.IsEof()) {
         FileHeader header = ReadHeader(reader, hamming_manager);
 
-        if(contains(files, header.name) || files.size() == 0) {
-            if(header.deleted) {
+        if(contains(files, header.name) || files.empty()) {
+            if(header.deleted > 0) {
                 reader.SkipBytes(header.file_size);
                 continue;
             }
-            Writer writer(header.name, false, false);
+            
+            std::filesystem::path full_path(header.name);
+            std::string filename = full_path.filename().string();
+            Writer writer(filename, false, false);
+
             size_t remaining = header.file_size;
             while(remaining > 0 && !reader.IsEof()) {
                 size_t chunk_size = std::min(remaining, static_cast<size_t>(4096));
@@ -151,7 +151,7 @@ void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::stri
         Reader file_reader(file);
         size_t file_data_size = file_reader.GetFileSize();
         
-        size_t new_header_size = 2 + 8 + (file.size() * 2) + 8;
+        size_t new_header_size = (file.size() * 2) + kHeaderStaticSize;
         size_t new_data_size = file_data_size * 2;
         size_t new_total_size = new_header_size + new_data_size;
 

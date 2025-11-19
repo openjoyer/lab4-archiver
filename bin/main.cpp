@@ -14,7 +14,7 @@ struct Flags {
 };
 
 int main(int argc, char* argv[]) {
-	Flags flags;
+	Flags flags {};
 	std::string archive_name;
 	std::string file_path;
 	nargparse::ArgumentParser parser = nargparse::CreateParser("hamarc");
