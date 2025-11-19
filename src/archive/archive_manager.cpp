@@ -1,5 +1,6 @@
 #include "../../include/archive/archive_manager.hpp"
 #include "../../include/io/file_reader.hpp"
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
