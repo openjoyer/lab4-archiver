@@ -9,9 +9,10 @@ public:
     void Write(const std::vector<uint8_t>& buffer);
     size_t GetPos();
     void SetPos(size_t pos);
+    void Close();
 
     Writer() = default;
-    Writer(std::string path, bool append, bool rewrite);
+    Writer(std::string& path, bool append=false, bool rewrite=false);
     Writer& operator=(Writer&& other);
     ~Writer();
 private:

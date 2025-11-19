@@ -69,35 +69,39 @@ void ArchiveManager::WriteFile(std::string& file_name) {
 
 // ====== API ======
 
-void ArchiveManager::CreateArchive(std::string archive_name, std::vector<std::string> files) {
+void ArchiveManager::CreateArchive(std::string& archive_name, std::vector<std::string>& files) {
     writer = Writer(archive_name, false, false);
     for(std::string f : files) {
         try {
             reader = Reader(f);
             WriteFile(f);
+            reader.Close();
         } catch (std::invalid_argument exc) {
             throw;
         }
     }
+    writer.Close();
 }
 
-std::vector<std::string> ArchiveManager::GetFilesList(std::string archive_name) {
-    std::vector<std::string> files;
+std::vector<std::string> ArchiveManager::GetFilesList(std::string& archive_name) {
     try {
         reader = Reader(archive_name);
+        std::vector<std::string> files;
         
         while(!reader.IsEof()) {
             FileHeader header = ReadHeader(reader, hamming_manager);
             if(header.deleted > 0) {
+                reader.SkipBytes(header.file_size);
                 continue;
             }
             files.push_back(header.name);
             reader.SkipBytes(header.file_size);
         }
+        reader.Close();
+        return files;
     } catch (std::invalid_argument exc) {
         throw;
     }
-    return files;
 }
 
 void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::string> files) {
@@ -109,6 +113,7 @@ void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::str
 
         if(contains(files, header.name) || files.size() == 0) {
             if(header.deleted) {
+                reader.SkipBytes(header.file_size);
                 continue;
             }
             Writer writer(header.name, false, false);
@@ -121,13 +126,15 @@ void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::str
                 std::vector<uint8_t> decoded_chunk = hamming_manager.Decode(encoded_chunk);
                 writer.Write(decoded_chunk);
                 remaining -= encoded_chunk.size();
-                --last_files;
             }
+            --last_files;
+            writer.Close();
         } else {
             reader.SkipBytes(header.file_size);
-            // SkipFileData(reader, header);
         }
     }
+    reader.Close();
+    
     if(last_files > 0 && files.size() > 0) {
         throw std::runtime_error("Provided file is not in archive");
     }
@@ -136,30 +143,36 @@ void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::stri
     if(files.size() == 0) return;
 
     for(std::string file : files) {
-        reader = Reader(file);
-        size_t file_size = reader.GetFileSize();
+        Reader file_reader (file);
+        size_t file_size = file_reader.GetFileSize();
 
         reader = Reader(archive_name);
         bool is_written = false;
         while(!reader.IsEof()) {
             FileHeader header = ReadHeader(reader, hamming_manager);
             if(header.deleted && header.file_size >= file_size) {
-                writer = Writer(archive_name, false, false);
+                writer = Writer(archive_name, false, true);
 
                 size_t writer_pos = reader.GetPos() - (header.name_size + kHeaderStaticSize);
                 writer.SetPos(writer_pos);
 
+                reader.Close();
+                reader = std::move(file_reader);
                 WriteFile(file);
                 is_written = true;
+                writer.Close();
                 break;
             }
             reader.SkipBytes(header.file_size);
-            // SkipFileData(reader, header);
         }
         if(!is_written) {
+            reader.Close();
+            reader = std::move(file_reader);
             writer = Writer(archive_name, true, false);
             WriteFile(file);
+            writer.Close();
         }
+        reader.Close();
     }
 }
 
@@ -170,29 +183,35 @@ void ArchiveManager::RewriteBytes(size_t pos, std::vector<uint8_t>& bytes) {
 
 void ArchiveManager::DeleteFile(std::string& archive_name, std::string file) {
     reader = Reader(archive_name);
-    writer = Writer(archive_name, false, true);
-
-    bool file_found = false;
-
+    
+    size_t delete_pos = 0;
+    bool found = false;
+    
     while(!reader.IsEof()) {
-        size_t curr_chuck_pos = reader.GetPos();
-        std::cout << "=== Position : " << curr_chuck_pos << " ===" << std::endl; 
+        size_t curr_chunk_pos = reader.GetPos();
         FileHeader header = ReadHeader(reader, hamming_manager);
-        std::cout << header.deleted << "|" << header.name_size << "|" << header.name + "|" << header.file_size << std::endl;
 
-        if(header.name == file && header.deleted == 0) {
-            std::vector<uint8_t> encoded_bool = hamming_manager.Encode({1});
-            RewriteBytes(curr_chuck_pos, encoded_bool);
-            header.deleted = 1;
-            file_found = true;
+        if(header.name == file) {
+            delete_pos = curr_chunk_pos;
+            found = true;
+            break;
         }
         reader.SkipBytes(header.file_size);
     }
-    if(!file_found) {
+    reader.Close();
+    
+    if(!found) {
         throw std::runtime_error("File not found in archive: " + file);
     }
-    std::cout << "File deleted successfully!" << std::endl;
-}
-void ArchiveManager::ConcatenateArchives(std::string& arch1, std::string& arch2) {
+    
 
+    writer = Writer(archive_name, false, true);
+    std::vector<uint8_t> encoded_bool = hamming_manager.Encode({1});
+    writer.SetPos(delete_pos);
+    writer.Write(encoded_bool);
+    writer.Close();
+}
+
+void ArchiveManager::ConcatenateArchives(std::string& arch1, std::string& arch2) {
+    
 }

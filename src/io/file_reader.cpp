@@ -8,7 +8,7 @@
 #include <vector>
 
 Reader::Reader(const std::string& path) {
-    in = std::ifstream(path, std::ios::binary);
+    in = std::ifstream(path, std::ios::binary | std::ios::in);
     if(!in.is_open()) {
         throw std::invalid_argument("file not open");
     }
@@ -18,9 +18,7 @@ Reader::Reader(const std::string& path) {
 
 Reader& Reader::operator=(Reader&& other) {
     if (this != &other) {
-        if (in.is_open()) {
-            in.close();
-        }
+        Close();
         
         in = std::move(other.in);
         is_eof = other.is_eof;
@@ -102,6 +100,14 @@ size_t Reader::GetFileSize() {
     std::streamsize size = in.tellg();
     in.seekg(0, std::ios::beg);
     return size;
+}
+
+void Reader::Close() {
+    if(in.is_open()) {
+        in.close();
+        is_eof = false;
+        file_size = 0;
+    }
 }
 
 Reader::~Reader() {

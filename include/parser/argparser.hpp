@@ -1,5 +1,7 @@
 #pragma once
 #include <cstddef> 
+#include <string>
+#include <vector>
 
 namespace nargparse {
 
@@ -7,8 +9,6 @@ const int kNargsZeroOrMore = 0;
 const int kNargsOneOrMore  = 1;
 const int kNargsOptional   = 2;
 const int kNargsRequired   = 3;
-
-const int kInitialCapacity = 16;
 
 enum ArgType {
     kInt,
@@ -20,10 +20,10 @@ enum ArgType {
 struct Argument {
     Argument* next;
 
-    char* short_name;
-    char* long_name;
-    char* positional_name;
-    char* help_message;
+    std::string short_name;
+    std::string long_name;
+    std::string positional_name;
+    std::string help_message;
 
     void* value_ptr;
     ArgType type;
@@ -31,105 +31,56 @@ struct Argument {
 
     bool is_flag;
 
-    bool (*validate_int)(const int&);
-    bool (*validate_float)(const float&);
-    bool (*validate_str)(const char* const&);
+    bool (*validator)(const std::string&);
 
-    char** values;    
-    size_t values_count;
-    size_t values_capacity;
+    std::vector<std::string> values;
 };
 
 struct ArgumentParser {
-    char* program_name;
+    std::string program_name;
     Argument* head;
     Argument* tail;
-    size_t max_len;
 };
 
-ArgumentParser CreateParser(const char* program_name, size_t max_len = 256);
+ArgumentParser CreateParser(std::string program_name);
 void FreeParser(ArgumentParser& parser);
 
-
 void AddFlag(ArgumentParser& parser,
-             const char* short_name,
-             const char* long_name,
+             std::string short_name,
+             std::string long_name,
              bool* dest,
-             const char* description,
+             std::string description,
              bool default_value = false);
 
 void AddHelp(ArgumentParser& parser);
 
-void AddArgument(ArgumentParser& parser, const char* short_name, const char* long_name,
-                 void* dest, const char* positional_name, int nargs,
-                 void* validator, const char* desc, ArgType type);
+void AddArgument(ArgumentParser& parser, std::string short_name, std::string long_name,
+                 std::string* dest, std::string positional_name, int nargs,
+                 bool (*validator)(const std::string&), std::string desc, bool flag);
 
 void AddArgument(ArgumentParser& parser, 
-        int* dest,
-        const char* name, 
+        std::string* dest,
+        std::string name, 
         int nargs = kNargsRequired, 
-        bool (*validator)(const int&) = nullptr, 
-        const char* help_message = nullptr);
-void AddArgument(ArgumentParser& parser, 
-        const char* short_flag,
-        const char* long_flag,
-        int* dest,
-        const char* name,
-        int nargs = kNargsRequired,
-        bool (*validator)(const int&) = nullptr, 
-        const char* help_message = nullptr);
+        bool (*validator)(const std::string&) = nullptr, 
+        std::string help_message = "");
 
 void AddArgument(ArgumentParser& parser, 
-        float* dest,
-        const char* name, 
-        int nargs = kNargsRequired, 
-        bool (*validator)(const float&) = nullptr, 
-        const char* help_message = nullptr);       
-void AddArgument(ArgumentParser& parser, 
-        const char* short_flag,
-        const char* long_flag,
-        float* dest,
-        const char* name,
+        std::string short_flag,
+        std::string long_flag,
+        std::string* dest,
+        std::string name,
         int nargs = kNargsRequired,
-        bool (*validator)(const float&) = nullptr, 
-        const char* help_message = nullptr);
-
-void AddArgument(ArgumentParser& parser, 
-        char* dest,
-        const char* name, 
-        int nargs = kNargsRequired, 
-        bool (*validator)(const char* const&) = nullptr, 
-        const char* help_message = nullptr);  
-void AddArgument(ArgumentParser& parser, 
-        const char* short_flag,
-        const char* long_flag,
-        char* dest,
-        const char* name,
-        int nargs = kNargsRequired,
-        bool (*validator)(const char* const&) = nullptr, 
-        const char* help_message = nullptr);
-
-void AddArgument(ArgumentParser& parser, 
-        void* dest,
-        const char* name, 
-        int nargs = kNargsRequired, 
-        bool (*validator)(const char* const&) = nullptr, 
-        const char* help_message = nullptr);
-void AddArgument(ArgumentParser& parser, 
-        const char* short_flag,
-        const char* long_flag,
-        void* dest,
-        const char* name,
-        int nargs = kNargsRequired,
-        bool (*validator)(const char* const&) = nullptr, 
-        const char* help_message = nullptr);
+        bool (*validator)(const std::string&) = nullptr, 
+        std::string help_message = "");
 
 bool Parse(ArgumentParser& parser, int argc, const char** argv);
 bool Parse(ArgumentParser& parser, int argc, char** argv);
 
 void PrintHelp(ArgumentParser& parser);
 
-int GetRepeatedCount(ArgumentParser& parser, const char* name);
+int GetRepeatedCount(ArgumentParser& parser, std::string name);
 
-bool GetRepeated(ArgumentParser& parser, const char* name, int index, void* output);
-} // namespace nargparse
+bool GetRepeated(ArgumentParser& parser, std::string name, int index, std::string* output);
+
+} // namespace nargparse2

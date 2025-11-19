@@ -12,6 +12,7 @@ public:
     size_t GetFileSize();
     size_t GetPos();
     bool IsEof();
+    void Close();
     
     Reader() = default;
     Reader(const std::string& path);

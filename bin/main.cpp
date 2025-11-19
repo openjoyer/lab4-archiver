@@ -1,4 +1,5 @@
 #include "../include/archive/archive_manager.hpp"
+#include "../include/parser/argparser.hpp"
 #include <iostream>
 #include <string>
 #include <vector>
@@ -13,44 +14,50 @@ struct Flags {
 };
 
 int main(int argc, char* argv[]) {
-	// Flags flags;
-	// char archive_name[1000];
-	// char file_path[1000];
-	// nargparse::ArgumentParser parser = nargparse::CreateParser("hamarc");
-	// nargparse::AddFlag(parser, "-c", "--create", &flags.create, "create archive");
-	// nargparse::AddFlag(parser, "-l", "--list", &flags.list, "list files from archive");
-	// nargparse::AddArgument(parser, "-f", "--file", &archive_name, "File");
-	// nargparse::AddArgument(parser, &file_path, "Files");
+	Flags flags;
+	std::string archive_name;
+	std::string file_path;
+	nargparse::ArgumentParser parser = nargparse::CreateParser("hamarc");
+	nargparse::AddFlag(parser, "-c", "--create", &flags.create, "Create archive");
+	nargparse::AddFlag(parser, "-l", "--list", &flags.list, "list files from archive");
+	nargparse::AddFlag(parser, "-x", "--extract", &flags.extract, "Extract files from archive");
+	nargparse::AddFlag(parser, "-a", "--append", &flags.append, "Append files to archive");
+	nargparse::AddFlag(parser, "-d", "--delete", &flags.to_delete, "Delete file from archive");
+	nargparse::AddFlag(parser, "-A", "--concatenate", &flags.concatenate, "Concatenate two archives");
+	nargparse::AddArgument(parser, "-f", "--file", &archive_name, "File");
+	nargparse::AddArgument(parser, &file_path, "Files", nargparse::kNargsZeroOrMore);
 
-	// std::vector<std::string> files;
-	// if(!nargparse::Parse(parser, argc, argv)) {
-	// 	std::cout << "AAAAAA" << std::endl;
-	// 	return 1;
-	// }
-	// int files_count = nargparse::GetRepeatedCount(parser, "Files");
-	// for(int i = 0; i < files_count; ++i) {
-	// 	nargparse::GetRepeated(parser, "Files", i, &file_path);
-	// 	files.push_back(file_path);
-	// 	std::cout << file_path << std::endl;
-	// }
+	std::vector<std::string> files;
+	if(!nargparse::Parse(parser, argc, argv)) {
+		return 1;
+	}
+	int files_count = nargparse::GetRepeatedCount(parser, "Files");
+	for(int i = 0; i < files_count; ++i) {
+		nargparse::GetRepeated(parser, "Files", i, &file_path);
+		files.push_back(file_path);
+	}
 	ArchiveManager manager;
-	std::string archname = "archive1.ham";
-
-	// std::vector<std::string> files = {"/Users/openjoyer/a.txt", "/Users/openjoyer/pig.jpg","/Users/openjoyer/b.txt"};
-	// manager.CreateArchive(archname, files);
-
-	// manager.GetFilesList("/Users/openjoyer/Прога/C++/prog/labwork4-openjoyer/archive1.ham");
-
-	// // std::vector<std::string> files ={"/Users/openjoyer/pig.jpg"};
-	// // manager.ExtractFile(archname);
-
-	// // std::vector<std::string> files = {"/Users/openjoyer/b.txt"};
-	// // manager.AppendFile(archname, files);
-
-	// manager.DeleteFile(archname, "/Users/openjoyer/pig.jpg");
-	// manager.DeleteFile(archname, "/Users/openjoyer/b.txt");
-
-	// manager.GetFilesList("/Users/openjoyer/Прога/C++/prog/labwork4-openjoyer/archive1.ham");
+	if(flags.create) {
+		manager.CreateArchive(archive_name, files);
+	}
+	if(flags.list) {
+		std::vector<std::string> list = manager.GetFilesList(archive_name);
+		for(int i = 0; i < list.size(); ++i) {
+			std::cout << i << ") " << list[i] << std::endl;
+		}
+	}
+	if(flags.extract) {
+		manager.ExtractFile(archive_name, files);
+	}
+	if(flags.append) {
+		manager.AppendFile(archive_name, files);
+	}
+	if(flags.to_delete) {
+		manager.DeleteFile(archive_name, files[0]);
+	}
+	if(flags.concatenate) {
+		// manager.ConcatenateArchives(archive_name, files);
+	}
 
 	return 0;
 }
