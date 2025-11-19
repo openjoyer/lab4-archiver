@@ -29,6 +29,7 @@ int main(int argc, char* argv[]) {
 
 	std::vector<std::string> files;
 	if(!nargparse::Parse(parser, argc, argv)) {
+		nargparse::FreeParser(parser);
 		return 1;
 	}
 	int files_count = nargparse::GetRepeatedCount(parser, "Files");
@@ -59,5 +60,6 @@ int main(int argc, char* argv[]) {
 		// manager.ConcatenateArchives(archive_name, files);
 	}
 
+	nargparse::FreeParser(parser);
 	return 0;
 }
