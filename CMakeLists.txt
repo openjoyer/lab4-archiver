@@ -16,3 +16,6 @@ target_include_directories(HamArc_lib PUBLIC include)
 
 add_executable(hamarc bin/main.cpp)
 target_link_libraries(hamarc PRIVATE HamArc_lib)
+
+enable_testing()
+add_subdirectory(tests)

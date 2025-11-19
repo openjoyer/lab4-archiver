@@ -6,15 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-
-static const size_t kHeaderStaticSize = 18;
-
-struct FileHeader {
-    uint8_t deleted;
-    uint32_t name_size;
-    std::string name;
-    uint32_t file_size;
-};
+#include <filesystem>
 
 template<typename T>
 static bool contains(const std::vector<T>& vec, const T& value) {
@@ -24,8 +16,10 @@ static bool contains(const std::vector<T>& vec, const T& value) {
 static FileHeader CreateHeader(std::string& file_name, Reader& reader) {
     FileHeader header;
     header.deleted = 0;
-    header.name_size = file_name.size();
-    header.name = file_name;
+    std::filesystem::path full_path(file_name);
+    std::string extracted_name = full_path.filename().string();
+    header.name = extracted_name;
+    header.name_size = extracted_name.size();
     header.file_size = reader.GetFileSize();
     return header;
 }
@@ -43,6 +37,17 @@ static FileHeader ReadHeader(Reader& reader, HammingManager& hamming_manager) {
     uint32_t file_size = hamming_manager.DecodeUint32(encoded_file_size);
     FileHeader header {deleted, name_size, name, file_size};
     return header;
+}
+
+void ArchiveManager::WriteHeader(FileHeader& header) {
+    std::vector<uint8_t> encoded_bool = hamming_manager.Encode({header.deleted});
+    std::vector<uint8_t> encoded_file_name_size = hamming_manager.EncodeUint32(header.name_size * 2);
+    std::vector<uint8_t> encoded_file_name = hamming_manager.EncodeString(header.name);
+    std::vector<uint8_t> encoded_file_size = hamming_manager.EncodeUint32(header.file_size);
+    writer.Write(encoded_bool);
+    writer.Write(encoded_file_name_size);
+    writer.Write(encoded_file_name);
+    writer.Write(encoded_file_size);
 }
 
 void ArchiveManager::WriteFile(std::string& file_name) {
@@ -143,28 +148,48 @@ void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::stri
     if(files.size() == 0) return;
 
     for(std::string file : files) {
-        Reader file_reader (file);
-        size_t file_size = file_reader.GetFileSize();
+        Reader file_reader(file);
+        size_t file_data_size = file_reader.GetFileSize();
+        
+        size_t new_header_size = 2 + 8 + (file.size() * 2) + 8;
+        size_t new_data_size = file_data_size * 2;
+        size_t new_total_size = new_header_size + new_data_size;
 
         reader = Reader(archive_name);
         bool is_written = false;
+        
         while(!reader.IsEof()) {
+            size_t header_start_pos = reader.GetPos();
             FileHeader header = ReadHeader(reader, hamming_manager);
-            if(header.deleted && header.file_size >= file_size) {
-                writer = Writer(archive_name, false, true);
-
-                size_t writer_pos = reader.GetPos() - (header.name_size + kHeaderStaticSize);
-                writer.SetPos(writer_pos);
-
+            
+            size_t old_header_size = header.name_size + kHeaderStaticSize;
+            size_t old_total_size = old_header_size + header.file_size;
+            
+            if(header.deleted && old_total_size >= new_total_size) {
                 reader.Close();
                 reader = std::move(file_reader);
+                
+                writer = Writer(archive_name, false, true);
+                writer.SetPos(header_start_pos);
                 WriteFile(file);
-                is_written = true;
+                
+                size_t remaining = old_total_size - new_total_size;
+                if(remaining > kHeaderStaticSize) {
+                    FileHeader dummy;
+                    dummy.deleted = 1;
+                    dummy.name_size = 0;
+                    dummy.name = "";
+                    dummy.file_size = remaining - kHeaderStaticSize;
+                    WriteHeader(dummy);
+                }
+                
                 writer.Close();
+                is_written = true;
                 break;
             }
             reader.SkipBytes(header.file_size);
         }
+        
         if(!is_written) {
             reader.Close();
             reader = std::move(file_reader);

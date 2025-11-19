@@ -7,6 +7,14 @@
 #include <string>
 #include <vector>
 
+struct FileHeader {
+    uint8_t deleted;
+    uint32_t name_size;
+    std::string name;
+    uint32_t file_size;
+};
+
+
 class ArchiveManager {
 public:
     ArchiveManager() = default;
@@ -19,8 +27,11 @@ public:
     void ConcatenateArchives(std::string& arch1, std::string& arch2);
 private:
     void RewriteBytes(size_t pos, std::vector<uint8_t>& bytes);
+    void WriteHeader(FileHeader& header);
     void WriteFile(std::string& file_name);
     HammingManager hamming_manager;
     Reader reader;
     Writer writer;
+
+    static const size_t kHeaderStaticSize = 18;
 };
