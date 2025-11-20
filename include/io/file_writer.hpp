@@ -18,5 +18,4 @@ public:
     ~Writer();
 private:
     std::ofstream out_;
-    const size_t kBufferSize = 4096;
 };

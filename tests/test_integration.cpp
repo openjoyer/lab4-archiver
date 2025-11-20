@@ -189,53 +189,6 @@ TEST_F(IntegrationTest, LargeScaleLargeFiles) {
     EXPECT_TRUE(FilesEqual(extracted2, backup2));
 }
 
-
-// TEST_F(IntegrationTest, StressTest_RandomOperations) {
-//     std::string archive = test_dir_ + "stress.haf";
-//     std::vector<std::string> active_files;
-//     std::vector<std::string> all_files;
-    
-//     for(int i = 0; i < 20; ++i) {
-//         std::string file = test_dir_ + "file" + std::to_string(i) + ".txt";
-//         CreateFile(file, "Initial content " + std::to_string(i));
-//         all_files.push_back(file);
-//         active_files.push_back(file);
-//     }
-    
-//     manager_.CreateArchive(archive, active_files);
-    
-//     std::uniform_int_distribution<int> op_dist(0, 2);
-    
-//     for(int op = 0; op < 50; ++op) {
-//         int operation = op_dist(rng_);
-        
-//         if(operation == 0 && !active_files.empty()) {
-//             std::uniform_int_distribution<size_t> file_dist(0, active_files.size() - 1);
-//             size_t idx = file_dist(rng_);
-            
-//             manager_.DeleteFile(archive, active_files[idx]);
-//             active_files.erase(active_files.begin() + idx);
-//         }
-//         else if(operation == 1) {
-//             std::string new_file = test_dir_ + "new_file" + std::to_string(op) + ".txt";
-//             CreateFile(new_file, "New content " + std::to_string(op));
-            
-//             std::vector<std::string> to_add = {new_file};
-//             manager_.AppendFile(archive, to_add);
-//             active_files.push_back(new_file);
-//             all_files.push_back(new_file);
-//         }
-//         else if(operation == 2) {
-//             auto file_list = manager_.GetFilesList(archive);
-//             EXPECT_EQ(file_list.size(), active_files.size());
-//         }
-//     }
-    
-//     auto final_list = manager_.GetFilesList(archive);
-//     EXPECT_EQ(final_list.size(), active_files.size());
-// }
-
-
 TEST_F(IntegrationTest, PhotoBackup) {
     std::string archive = test_dir_ + "photos.haf";
     std::vector<std::string> photos;

@@ -32,15 +32,15 @@ Reader& Reader::operator=(Reader&& other) {
 }
 
 std::vector<uint8_t> Reader::Read() {
-    std::vector<uint8_t> buffer(kBufferSize);
-    in_.read(reinterpret_cast<char*>(buffer.data()), kBufferSize);
+    std::vector<uint8_t> buffer(kBufferSize_);
+    in_.read(reinterpret_cast<char*>(buffer.data()), kBufferSize_);
     std::streamsize bytes_read = in_.gcount();
     
     if (bytes_read == 0) {
         is_eof_ = true;
         return {};
     }
-    if (bytes_read < kBufferSize) {
+    if (bytes_read < kBufferSize_) {
         buffer.resize(bytes_read);
         is_eof_ = true;
     }
