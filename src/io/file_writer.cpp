@@ -21,14 +21,19 @@ Writer::Writer(std::string& path, bool append, bool rewrite) {
     }
 }
 
-Writer& Writer::operator=(Writer&& other) {
-    if (this != &other) {
-        Close();
-        out_ = std::move(other.out_);
+void Writer::Open(const std::string& path, bool append, bool rewrite) {
+    std::ios::openmode mode = std::ios::binary | std::ios::out;
+    if(append) {
+        mode |= std::ios::app;
+    } 
+    if(rewrite) {
+        mode |= std::ios::in;
     }
-    return *this;
+    out_.open(path, mode);
+    if(!out_.is_open()) {
+        throw std::invalid_argument("file not open: " + path);
+    }
 }
-
 
 void Writer::Write(const std::vector<uint8_t>& buffer) {
     out_.write(reinterpret_cast<const char*>(buffer.data()), buffer.size());

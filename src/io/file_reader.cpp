@@ -17,18 +17,13 @@ Reader::Reader(const std::string& path) {
     is_eof_ = false;
 }
 
-Reader& Reader::operator=(Reader&& other) {
-    if (this != &other) {
-        Close();
-        
-        in_ = std::move(other.in_);
-        is_eof_ = other.is_eof_;
-        file_size_ = other.file_size_;
-        
-        other.is_eof_ = true;
-        other.file_size_ = 0;
+void Reader::Open(const std::string& path) {
+    in_ = std::ifstream(path, std::ios::binary | std::ios::in);
+    if(!in_.is_open()) {
+        throw std::invalid_argument("file not open");
     }
-    return *this;
+    file_size_ = GetFileSize();
+    is_eof_ = false;
 }
 
 std::vector<uint8_t> Reader::Read() {

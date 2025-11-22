@@ -7,6 +7,7 @@
 
 class Reader {
 public:
+    void Open(const std::string& path);
     std::vector<uint8_t> Read();
     std::vector<uint8_t> Read(size_t bytes);
     void SkipBytes(size_t count);
@@ -17,7 +18,6 @@ public:
     
     Reader() = default;
     Reader(const std::string& path);
-    Reader& operator=(Reader&& other);
     ~Reader();
 private:
     std::ifstream in_;

@@ -27,14 +27,16 @@ public:
     void ConcatenateArchives(std::string& arch1, std::string& arch2, std::string& dest);
 private:
     void RewriteBytes(size_t pos, std::vector<uint8_t>& bytes);
-    void WriteHeader(FileHeader& header);
-    void WriteHeaderEncoded(FileHeader& header);
+    void WriteHeader(FileHeader& header, bool encode_sizes);
+    void WriteFileData(Reader& file_reader);
+    void ExtractFileContent(const FileHeader& header);
     void WriteArchive();
     void WriteFile(std::string& file_name);
+    void CopyNonDeletedFiles();
+    bool ReuseDeletedSpace(std::string& archive_name, std::string& file, size_t new_total_size); 
 
     HammingManager hamming_manager_;
     Reader reader_;
     Writer writer_;
-
     static const size_t kHeaderStaticSize = 18;
 };
