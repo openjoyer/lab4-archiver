@@ -1,11 +1,10 @@
 #include "../../include/io/file_writer.hpp"
 #include <cstdint>
 #include <string>
-#include <ios>
 #include <stdexcept>
-#include <utility>
 #include <vector>
 #include <cstddef>
+#include <ios>
 
 Writer::Writer(std::string& path, bool append, bool rewrite) {
     std::ios::openmode mode = std::ios::binary | std::ios::out;

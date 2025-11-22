@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 #include <filesystem>
-#include <utility>
 
 template<typename T>
 static bool Contains(const std::vector<T>& vec, const T& value) {

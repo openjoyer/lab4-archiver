@@ -6,7 +6,6 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include <utility>
 
 Reader::Reader(const std::string& path) {
     in_ = std::ifstream(path, std::ios::binary | std::ios::in);
