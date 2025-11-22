@@ -9,8 +9,7 @@
 #include <vector>
 #include <filesystem>
 
-template<typename T>
-static bool Contains(const std::vector<T>& vec, const T& value) {
+static bool Contains(const std::vector<std::string>& vec, const std::string& value) {
     return std::find(vec.begin(), vec.end(), value) != vec.end();
 }
 
@@ -94,7 +93,7 @@ void ArchiveManager::ExtractFileContent(const FileHeader& header) {
     }
 }
 
-void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::string> files) {
+void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::string>& files) {
     reader_.Open(archive_name);
     size_t remaining_files = files.size();
 
@@ -126,65 +125,21 @@ void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::str
     }
 }
 
-bool ArchiveManager::ReuseDeletedSpace(std::string& archive_name, std::string& file, size_t new_total_size) {
-    reader_.Open(archive_name);
-    
-    while (!reader_.IsEof()) {
-        size_t header_start = reader_.GetPos();
-        FileHeader header = ReadHeader(reader_, hamming_manager_);
-        
-        size_t old_header_size = header.name_size + kHeaderStaticSize;
-        size_t old_total_size = old_header_size + header.file_size;
-        
-        if (header.deleted && old_total_size >= new_total_size) {
-            reader_.Close();
-            reader_.Open(file);
-            
-            writer_.Open(archive_name, false, true);
-            writer_.SetPos(header_start);
-            WriteFile(const_cast<std::string&>(file));
-            
-            size_t remaining = old_total_size - new_total_size;
-            if (remaining > kHeaderStaticSize) {
-                FileHeader dummy{1, 0, "", static_cast<uint32_t>(remaining - kHeaderStaticSize)};
-                WriteHeader(dummy, false);
-            }
-            
-            writer_.Close();
-            return true;
-        }
-        
-        reader_.SkipBytes(header.file_size);
-    }
-    
-    reader_.Close();
-    return false;
-}
-
-void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::string> files) {
+void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::string>& files) {
     if (files.empty()) return;
 
     for (std::string& file : files) {
-        Reader file_reader(file);
+        reader_.Open(file);
+        writer_.Open(archive_name, true, false);
         
-        size_t new_header_size = (file.size() * 2) + kHeaderStaticSize;
-        size_t new_data_size = file_reader.GetFileSize() * 2;
-        size_t new_total_size = new_header_size + new_data_size;
+        WriteFile(file);
 
-        bool reused = ReuseDeletedSpace(archive_name, file, new_total_size);
-        
-        if (!reused) {
-            reader_.Open(file);
-            writer_.Open(archive_name, true, false);
-            WriteFile(const_cast<std::string&>(file));
-            writer_.Close();
-        }
-        
+        writer_.Close();
         reader_.Close();
     }
 }
 
-void ArchiveManager::DeleteFile(std::string& archive_name, std::string file) {
+void ArchiveManager::DeleteFile(std::string& archive_name, std::string& file) {
     reader_.Open(archive_name);
     size_t delete_pos = 0;
     bool found = false;

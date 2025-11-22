@@ -21,9 +21,9 @@ public:
     
     void CreateArchive(std::string& archive_name, std::vector<std::string>& files);
     std::vector<std::string> GetFilesList(std::string& archive_name);
-    void ExtractFile(std::string& archive_name, std::vector<std::string> files = {});
-    void AppendFile(std::string& archive_name, std::vector<std::string> files = {});
-    void DeleteFile(std::string& archive_name, std::string file);
+    void ExtractFile(std::string& archive_name, std::vector<std::string>& files);
+    void AppendFile(std::string& archive_name, std::vector<std::string>& files);
+    void DeleteFile(std::string& archive_name, std::string& file);
     void ConcatenateArchives(std::string& arch1, std::string& arch2, std::string& dest);
 private:
     void WriteHeader(FileHeader& header, bool encode_sizes);
