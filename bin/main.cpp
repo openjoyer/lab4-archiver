@@ -12,15 +12,16 @@ struct Flags {
 	bool to_delete;
 	bool concatenate;
 };
+
 static void ConfigureParser(nargparse::ArgumentParser& parser, Flags& flags, std::string& archive_name, std::string& file_path) {
-	nargparse::AddFlag(parser, "-c", "--create", &flags.create, "Create archive");
-	nargparse::AddFlag(parser, "-l", "--list", &flags.list, "list files from archive");
-	nargparse::AddFlag(parser, "-x", "--extract", &flags.extract, "Extract files from archive");
-	nargparse::AddFlag(parser, "-a", "--append", &flags.append, "Append files to archive");
-	nargparse::AddFlag(parser, "-d", "--delete", &flags.to_delete, "Delete file from archive");
-	nargparse::AddFlag(parser, "-A", "--concatenate", &flags.concatenate, "Concatenate two archives");
+	nargparse::AddFlag(parser, "-c", "--create", &flags.create);
+	nargparse::AddFlag(parser, "-l", "--list", &flags.list);
+	nargparse::AddFlag(parser, "-x", "--extract", &flags.extract);
+	nargparse::AddFlag(parser, "-a", "--append", &flags.append);
+	nargparse::AddFlag(parser, "-d", "--delete", &flags.to_delete);
+	nargparse::AddFlag(parser, "-A", "--concatenate", &flags.concatenate);
 	nargparse::AddArgument(parser, "-f", "--file", &archive_name, "File");
-	nargparse::AddArgument(parser, &file_path, "Files", nargparse::kNargsZeroOrMore);
+	nargparse::AddArgument(parser, &file_path, "Files");
 }
 
 static void ProcessFlags(Flags& flags, std::string& archive_name, std::vector<std::string>& files) {
@@ -54,16 +55,11 @@ int main(int argc, char* argv[]) {
 	nargparse::ArgumentParser parser = nargparse::CreateParser("hamarc");
 	ConfigureParser(parser, flags, archive_name, file_path);
 
-	std::vector<std::string> files;
 	if(!nargparse::Parse(parser, argc, argv)) {
 		nargparse::FreeParser(parser);
 		return 1;
 	}
-	int files_count = nargparse::GetRepeatedCount(parser, "Files");
-	for(int i = 0; i < files_count; ++i) {
-		nargparse::GetRepeated(parser, "Files", i, &file_path);
-		files.push_back(file_path);
-	}
+	std::vector<std::string> files = nargparse::GetRepeated(parser, "Files");
 	ProcessFlags(flags, archive_name, files);
 
 	nargparse::FreeParser(parser);
