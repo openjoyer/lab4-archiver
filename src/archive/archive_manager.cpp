@@ -29,19 +29,18 @@ static FileHeader ReadHeader(Reader& reader, HammingManager& hamming_manager) {
 }
 
 void ArchiveManager::WriteHeader(FileHeader& header, bool encode_sizes) {
-    uint32_t name_multiplier = encode_sizes ? 2 : 1;
-    uint32_t file_multiplier = encode_sizes ? 2 : 1;
+    uint32_t multiplier = encode_sizes ? 2 : 1;
     
     writer_.Write(hamming_manager_.Encode({header.deleted}));
-    writer_.Write(hamming_manager_.EncodeUint32(header.name_size * name_multiplier));
+    writer_.Write(hamming_manager_.EncodeUint32(header.name_size * multiplier));
     writer_.Write(hamming_manager_.EncodeString(header.name));
-    writer_.Write(hamming_manager_.EncodeUint32(header.file_size * file_multiplier));
+    writer_.Write(hamming_manager_.EncodeUint32(header.file_size * multiplier));
 }
 
-void ArchiveManager::WriteFileData(Reader& file_reader) {
+void ArchiveManager::WriteFileData() {
     std::vector<uint8_t> buffer;
-    while (!file_reader.IsEof()) {
-        buffer = file_reader.Read();
+    while (!reader_.IsEof()) {
+        buffer = reader_.Read();
         if (buffer.empty()) break;
         writer_.Write(hamming_manager_.Encode(buffer));
     }
@@ -50,7 +49,7 @@ void ArchiveManager::WriteFileData(Reader& file_reader) {
 void ArchiveManager::WriteFile(std::string& file_name) {
     FileHeader header = CreateHeader(file_name, reader_);
     WriteHeader(header, true);
-    WriteFileData(reader_);
+    WriteFileData();
 }
 
 void ArchiveManager::CreateArchive(std::string& archive_name, std::vector<std::string>& files) {
@@ -71,11 +70,9 @@ std::vector<std::string> ArchiveManager::GetFilesList(std::string& archive_name)
     
     while (!reader_.IsEof()) {
         FileHeader header = ReadHeader(reader_, hamming_manager_);
-        
         if (!header.deleted) {
             files.push_back(header.name);
         }
-        
         reader_.SkipBytes(header.file_size);
     }
     
@@ -129,9 +126,7 @@ void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::str
     }
 }
 
-bool ArchiveManager::ReuseDeletedSpace(std::string& archive_name, 
-                                          std::string& file,
-                                          size_t new_total_size) {
+bool ArchiveManager::ReuseDeletedSpace(std::string& archive_name, std::string& file, size_t new_total_size) {
     reader_.Open(archive_name);
     
     while (!reader_.IsEof()) {
@@ -172,9 +167,8 @@ void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::stri
     for (std::string& file : files) {
         Reader file_reader(file);
         
-        size_t file_data_size = file_reader.GetFileSize();
         size_t new_header_size = (file.size() * 2) + kHeaderStaticSize;
-        size_t new_data_size = file_data_size * 2;
+        size_t new_data_size = file_reader.GetFileSize() * 2;
         size_t new_total_size = new_header_size + new_data_size;
 
         bool reused = ReuseDeletedSpace(archive_name, file, new_total_size);
@@ -192,7 +186,6 @@ void ArchiveManager::AppendFile(std::string& archive_name, std::vector<std::stri
 
 void ArchiveManager::DeleteFile(std::string& archive_name, std::string file) {
     reader_.Open(archive_name);
-    
     size_t delete_pos = 0;
     bool found = false;
     
@@ -205,12 +198,9 @@ void ArchiveManager::DeleteFile(std::string& archive_name, std::string file) {
             found = true;
             break;
         }
-        
         reader_.SkipBytes(header.file_size);
     }
-    
     reader_.Close();
-    
     if (!found) {
         throw std::runtime_error("File not found in archive: " + file);
     }
