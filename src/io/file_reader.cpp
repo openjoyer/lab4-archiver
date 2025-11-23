@@ -8,12 +8,7 @@
 #include <vector>
 
 Reader::Reader(const std::string& path) {
-    in_ = std::ifstream(path, std::ios::binary | std::ios::in);
-    if(!in_.is_open()) {
-        throw std::invalid_argument("file not open");
-    }
-    file_size_ = GetFileSize();
-    is_eof_ = false;
+    Open(path);
 }
 
 void Reader::Open(const std::string& path) {
@@ -68,13 +63,7 @@ void Reader::SkipBytes(size_t count) {
     if (count == 0) {
         return;
     }
-    if (IsEof()) {
-        throw std::runtime_error("Cannot skip " + std::to_string(count) + " bytes: already at EOF");
-    }
     in_.seekg(count, std::ios::cur);
-    if (in_.fail()) {
-        throw std::runtime_error("Failed to skip " + std::to_string(count) + " bytes");
-    }
 }
 
 bool Reader::IsEof() {
@@ -106,7 +95,5 @@ void Reader::Close() {
 }
 
 Reader::~Reader() {
-    if(in_.is_open()) {
-        in_.close();
-    }
+    Close();
 }

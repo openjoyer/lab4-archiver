@@ -1,5 +1,7 @@
 #include "../../include/parser/argparser.hpp"
+#include <cstddef>
 #include <string>
+#include <vector>
 
 namespace nargparse {
 

@@ -7,17 +7,7 @@
 #include <ios>
 
 Writer::Writer(std::string& path, bool append, bool rewrite) {
-    std::ios::openmode mode = std::ios::binary | std::ios::out;
-    if(append) {
-        mode |= std::ios::app;
-    } 
-    if(rewrite) {
-        mode |= std::ios::in;
-    }
-    out_.open(path, mode);
-    if(!out_.is_open()) {
-        throw std::invalid_argument("file not open: " + path);
-    }
+    Open(path, append, rewrite);
 }
 
 void Writer::Open(const std::string& path, bool append, bool rewrite) {
@@ -54,7 +44,5 @@ void Writer::Close() {
 }
 
 Writer::~Writer() {
-    if(out_.is_open()) {
-        out_.close();
-    }
+    Close();
 }
