@@ -93,6 +93,15 @@ void ArchiveManager::ExtractFileContent(const FileHeader& header) {
     }
 }
 
+void ArchiveManager::ParseFileExtracting(const FileHeader& header) {
+    std::filesystem::path full_path(header.name);
+    std::string filename = full_path.filename().string();
+    writer_.Open(filename, false, false);
+    
+    ExtractFileContent(header);
+    writer_.Close();
+}
+
 void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::string>& files) {
     reader_.Open(archive_name);
     size_t remaining_files = files.size();
@@ -103,13 +112,7 @@ void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::str
         bool should_extract = files.empty() || Contains(files, header.name);
         
         if (should_extract && !header.deleted) {
-            std::filesystem::path full_path(header.name);
-            std::string filename = full_path.filename().string();
-            writer_.Open(filename, false, false);
-            
-            ExtractFileContent(header);
-            writer_.Close();
-            
+            ParseFileExtracting(header);
             if (!files.empty()) {
                 --remaining_files;
             }
@@ -117,7 +120,6 @@ void ArchiveManager::ExtractFile(std::string& archive_name, std::vector<std::str
             reader_.SkipBytes(header.file_size);
         }
     }
-    
     reader_.Close();
     
     if (remaining_files > 0) {
@@ -166,6 +168,18 @@ void ArchiveManager::DeleteFile(std::string& archive_name, std::string& file) {
     writer_.Close();
 }
 
+static void WriteRemainingBytes(FileHeader& header, Reader& reader, Writer& writer) {
+    size_t remaining = header.file_size;
+    while (remaining > 0 && !reader.IsEof()) {
+        size_t chunk_size = std::min(remaining, static_cast<size_t>(4096));
+        std::vector<uint8_t> chunk = reader.Read(chunk_size);
+        
+        if (chunk.empty()) break;
+        
+        writer.Write(chunk);
+        remaining -= chunk.size();
+    }  
+}
 void ArchiveManager::CopyNonDeletedFiles() {
     while (!reader_.IsEof()) {
         FileHeader header = ReadHeader(reader_, hamming_manager_);
@@ -176,17 +190,7 @@ void ArchiveManager::CopyNonDeletedFiles() {
         }
         
         WriteHeader(header, false);
-        
-        size_t remaining = header.file_size;
-        while (remaining > 0 && !reader_.IsEof()) {
-            size_t chunk_size = std::min(remaining, static_cast<size_t>(4096));
-            std::vector<uint8_t> chunk = reader_.Read(chunk_size);
-            
-            if (chunk.empty()) break;
-            
-            writer_.Write(chunk);
-            remaining -= chunk.size();
-        }
+        WriteRemainingBytes(header, reader_, writer_);
     }
 }
 

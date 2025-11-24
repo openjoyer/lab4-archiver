@@ -29,6 +29,7 @@ private:
     void WriteHeader(FileHeader& header, bool encode_sizes);
     void WriteFileData();
     void ExtractFileContent(const FileHeader& header);
+    void ParseFileExtracting(const FileHeader& header);
     void WriteFile(std::string& file_name);
     void CopyNonDeletedFiles();
     bool ReuseDeletedSpace(std::string& archive_name, std::string& file, size_t new_total_size); 
